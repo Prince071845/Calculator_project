@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Advanced Scientific & Standard Calculator</title>
+  <style>
+    :root {
+      --bg-primary: #0f172a;
+      --bg-secondary: #1e293b;
+      --bg-tertiary: #334155;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --operator: #f59e0b;
+      --operator-hover: #d97706;
+      --equals: #10b981;
+      --equals-hover: #059669;
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+      --border: #475569;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .app-container {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 20px;
+      max-width: 960px;
+      width: 100%;
+      background-color: var(--bg-secondary);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      border: 1px solid var(--border);
+    }
+
+    @media (max-width: 820px) {
+      .app-container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .calculator-section {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .mode-toggles {
+      display: flex;
+      gap: 8px;
+    }
+
+    .toggle-btn {
+      background-color: var(--bg-tertiary);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .toggle-btn.active {
+      background-color: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+
+    .memory-indicator {
+      font-size: 0.85rem;
+      color: var(--accent);
+      font-weight: 600;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .memory-indicator.visible {
+      opacity: 1;
+    }
+
+    .display-container {
+      background-color: var(--bg-primary);
+      border-radius: 14px;
+      padding: 18px 20px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: space-between;
+      min-height: 115px;
+      word-break: break-all;
+    }
+
+    .expression-display {
+      color: var(--text-secondary);
+      font-size: 1rem;
+      min-height: 24px;
+      text-align: right;
+    }
+
+    .main-display {
+      color: var(--text-primary);
+      font-size: 2.4rem;
+      font-weight: 700;
+      text-align: right;
+      margin-top: 8px;
+    }
+
+    .memory-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .mem-btn {
+      background-color: transparent;
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      padding: 8px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .mem-btn:hover {
+      background-color: var(--bg-tertiary);
+      color: var(--text-primary);
+    }
+
+    .keypad-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .scientific-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .scientific-grid.hidden {
+      display: none;
+    }
+
+    .standard-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    button.calc-btn {
+      background-color: var(--bg-tertiary);
+      color: var(--text-primary);
+      border: none;
+      border-radius: 12px;
+      padding: 14px 8px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s, background-color 0.15s;
+      user-select: none;
+    }
+
+    button.calc-btn:hover {
+      background-color: #475569;
+    }
+
+    button.calc-btn:active {
+      transform: scale(0.96);
+    }
+
+    button.sci-btn {
+      background-color: #263349;
+      font-size: 0.9rem;
+      padding: 11px 6px;
+      color: #cbd5e1;
+    }
+
+    button.sci-btn:hover {
+      background-color: #334155;
+      color: #ffffff;
+    }
+
+    button.op-btn {
+      background-color: rgba(245, 158, 11, 0.15);
+      color: var(--operator);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    button.op-btn:hover {
+      background-color: var(--operator);
+      color: #0f172a;
+    }
+
+    button.clear-btn {
+      background-color: rgba(239, 68, 68, 0.15);
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    button.clear-btn:hover {
+      background-color: var(--danger);
+      color: #ffffff;
+    }
+
+    button.eq-btn {
+      background-color: var(--equals);
+      color: #0f172a;
+      font-weight: 700;
+    }
+
+    button.eq-btn:hover {
+      background-color: var(--equals-hover);
+      color: #ffffff;
+    }
+
+    /* History Panel */
+    .history-section {
+      background-color: var(--bg-primary);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      max-height: 600px;
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .history-header h2 {
+      font-size: 1rem;
+      color: var(--text-primary);
+    }
+
+    .clear-history-btn {
+      background: transparent;
+      border: none;
+      color: var(--danger);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .clear-history-btn:hover {
+      text-decoration: underline;
+    }
+
+    .history-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .history-item {
+      background-color: var(--bg-secondary);
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: border-color 0.15s;
+      text-align: right;
+    }
+
+    .history-item:hover {
+      border-color: var(--accent);
+    }
+
+    .history-expr {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .history-res {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .empty-history {
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+      margin-top: 40px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Calculator Section -->
+    <div class="calculator-section">
+      <div class="top-bar">
+        <div class="mode-toggles">
+          <button id="btn-scientific" class="toggle-btn active">Scientific</button>
+          <button id="btn-standard" class="toggle-btn">Standard</button>
+          <button id="btn-angle" class="toggle-btn">DEG</button>
+        </div>
+        <div id="memory-indicator" class="memory-indicator">M</div>
+      </div>
+
+      <div class="display-container">
+        <div id="expression-display" class="expression-display"></div>
+        <div id="main-display" class="main-display">0</div>
+      </div>
+
+      <div class="memory-row">
+        <button class="mem-btn" data-mem="MC">MC</button>
+        <button class="mem-btn" data-mem="MR">MR</button>
+        <button class="mem-btn" data-mem="M+">M+</button>
+        <button class="mem-btn" data-mem="M-">M-</button>
+        <button class="mem-btn" data-mem="MS">MS</button>
+      </div>
+
+      <div class="keypad-wrapper">
+        <!-- Scientific Keys -->
+        <div id="scientific-grid" class="scientific-grid">
+          <button class="calc-btn sci-btn" data-func="sin">sin</button>
+          <button class="calc-btn sci-btn" data-func="cos">cos</button>
+          <button class="calc-btn sci-btn" data-func="tan">tan</button>
+          <button class="calc-btn sci-btn" data-val="(">(</button>
+          <button class="calc-btn sci-btn" data-val=")">)</button>
+
+          <button class="calc-btn sci-btn" data-func="asin">sin⁻¹</button>
+          <button class="calc-btn sci-btn" data-func="acos">cos⁻¹</button>
+          <button class="calc-btn sci-btn" data-func="atan">tan⁻¹</button>
+          <button class="calc-btn sci-btn" data-val="^">xʸ</button>
+          <button class="calc-btn sci-btn" data-func="sqrt">√</button>
+
+          <button class="calc-btn sci-btn" data-func="log">log</button>
+          <button class="calc-btn sci-btn" data-func="ln">ln</button>
+          <button class="calc-btn sci-btn" data-func="fact">n!</button>
+          <button class="calc-btn sci-btn" data-val="π">π</button>
+          <button class="calc-btn sci-btn" data-val="e">e</button>
+        </div>
+
+        <!-- Standard Keys -->
+        <div class="standard-grid">
+          <button class="calc-btn clear-btn" data-action="clear">AC</button>
+          <button class="calc-btn clear-btn" data-action="backspace">⌫</button>
+          <button class="calc-btn op-btn" data-val="%">%</button>
+          <button class="calc-btn op-btn" data-val="/">÷</button>
+
+          <button class="calc-btn" data-val="7">7</button>
+          <button class="calc-btn" data-val="8">8</button>
+          <button class="calc-btn" data-val="9">9</button>
+          <button class="calc-btn op-btn" data-val="*">×</button>
+
+          <button class="calc-btn" data-val="4">4</button>
+          <button class="calc-btn" data-val="5">5</button>
+          <button class="calc-btn" data-val="6">6</button>
+          <button class="calc-btn op-btn" data-val="-">−</button>
+
+          <button class="calc-btn" data-val="1">1</button>
+          <button class="calc-btn" data-val="2">2</button>
+          <button class="calc-btn" data-val="3">3</button>
+          <button class="calc-btn op-btn" data-val="+">+</button>
+
+          <button class="calc-btn" data-action="negate">±</button>
+          <button class="calc-btn" data-val="0">0</button>
+          <button class="calc-btn" data-val=".">.</button>
+          <button class="calc-btn eq-btn" data-action="calculate">=</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- History Section -->
+    <div class="history-section">
+      <div class="history-header">
+        <h2>History</h2>
+        <button id="clear-history" class="clear-history-btn">Clear</button>
+      </div>
+      <div id="history-list" class="history-list">
+        <div class="empty-history">No calculations yet</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    class ScientificCalculator {
+      constructor() {
+        this.expression = '';
+        this.currentResult = '0';
+        this.isDegree = true;
+        this.memory = 0;
+        this.hasMemory = false;
+        this.history = [];
+        this.justEvaluated = false;
+
+        this.mainDisplay = document.getElementById('main-display');
+        this.exprDisplay = document.getElementById('expression-display');
+        this.memoryIndicator = document.getElementById('memory-indicator');
+        this.historyList = document.getElementById('history-list');
+        this.angleBtn = document.getElementById('btn-angle');
+        this.sciGrid = document.getElementById('scientific-grid');
+        this.btnScientific = document.getElementById('btn-scientific');
+        this.btnStandard = document.getElementById('btn-standard');
+
+        this.bindEvents();
+      }
+
+      bindEvents() {
+        document.querySelectorAll('[data-val]').forEach(btn => {
+          btn.addEventListener('click', () => this.appendValue(btn.dataset.val));
+        });
+
+        document.querySelectorAll('[data-func]').forEach(btn => {
+          btn.addEventListener('click', () => this.appendFunction(btn.dataset.func));
+        });
+
+        document.querySelectorAll('[data-action]').forEach(btn => {
+          btn.addEventListener('click', () => this.handleAction(btn.dataset.action));
+        });
+
+        document.querySelectorAll('[data-mem]').forEach(btn => {
+          btn.addEventListener('click', () => this.handleMemory(btn.dataset.mem));
+        });
+
+        this.angleBtn.addEventListener('click', () => {
+          this.isDegree = !this.isDegree;
+          this.angleBtn.textContent = this.isDegree ? 'DEG' : 'RAD';
+        });
+
+        this.btnScientific.addEventListener('click', () => {
+          this.sciGrid.classList.remove('hidden');
+          this.btnScientific.classList.add('active');
+          this.btnStandard.classList.remove('active');
+        });
+
+        this.btnStandard.addEventListener('click', () => {
+          this.sciGrid.classList.add('hidden');
+          this.btnStandard.classList.add('active');
+          this.btnScientific.classList.remove('active');
+        });
+
+        document.getElementById('clear-history').addEventListener('click', () => {
+          this.history = [];
+          this.renderHistory();
+        });
+
+        document.addEventListener('keydown', (e) => this.handleKeyboard(e));
+      }
+
+      appendValue(val) {
+        if (this.justEvaluated) {
+          if (['+', '-', '*', '/', '^', '%'].includes(val)) {
+            this.expression = this.currentResult + val;
+          } else {
+            this.expression = val;
+          }
+          this.justEvaluated = false;
+        } else {
+          this.expression += val;
+        }
+        this.updateDisplay();
+      }
+
+      appendFunction(func) {
+        if (this.justEvaluated) {
+          this.expression = `${func}(${this.currentResult})`;
+          this.justEvaluated = false;
+        } else {
+          this.expression += `${func}(`;
+        }
+        this.updateDisplay();
+      }
+
+      handleAction(action) {
+        if (action === 'clear') {
+          this.expression = '';
+          this.currentResult = '0';
+          this.justEvaluated = false;
+          this.exprDisplay.textContent = '';
+          this.mainDisplay.textContent = '0';
+        } else if (action === 'backspace') {
+          if (this.justEvaluated) {
+            this.expression = '';
+            this.justEvaluated = false;
+          } else {
+            this.expression = this.expression.slice(0, -1);
+          }
+          this.updateDisplay();
+        } else if (action === 'negate') {
+          if (this.expression) {
+            this.expression = `-(${this.expression})`;
+            this.updateDisplay();
+          }
+        } else if (action === 'calculate') {
+          this.evaluate();
+        }
+      }
+
+      handleMemory(op) {
+        const val = parseFloat(this.currentResult) || 0;
+        switch (op) {
+          case 'MC':
+            this.memory = 0;
+            this.hasMemory = false;
+            break;
+          case 'MR':
+            if (this.hasMemory) {
+              this.appendValue(String(this.memory));
+            }
+            break;
+          case 'M+':
+            this.memory += val;
+            this.hasMemory = true;
+            break;
+          case 'M-':
+            this.memory -= val;
+            this.hasMemory = true;
+            break;
+          case 'MS':
+            this.memory = val;
+            this.hasMemory = true;
+            break;
+        }
+        this.memoryIndicator.classList.toggle('visible', this.hasMemory);
+      }
+
+      factorial(n) {
+        if (n < 0 || !Number.isInteger(n)) return NaN;
+        if (n === 0 || n === 1) return 1;
+        let res = 1;
+        for (let i = 2; i <= n; i++) res *= i;
+        return res;
+      }
+
+      evaluate() {
+        if (!this.expression) return;
+        try {
+          let rawExpr = this.expression;
+          // Auto-close unclosed parentheses
+          const openParens = (rawExpr.match(/\(/g) || []).length;
+          const closeParens = (rawExpr.match(/\)/g) || []).length;
+          if (openParens > closeParens) {
+            rawExpr += ')'.repeat(openParens - closeParens);
+          }
+
+          const toRad = (deg) => (deg * Math.PI) / 180;
+          const toDeg = (rad) => (rad * 180) / Math.PI;
+
+          const scope = {
+            sin: (x) => Math.sin(this.isDegree ? toRad(x) : x),
+            cos: (x) => Math.cos(this.isDegree ? toRad(x) : x),
+            tan: (x) => {
+              if (this.isDegree && Math.abs(x % 180) === 90) return NaN;
+              return Math.tan(this.isDegree ? toRad(x) : x);
+            },
+            asin: (x) => (this.isDegree ? toDeg(Math.asin(x)) : Math.asin(x)),
+            acos: (x) => (this.isDegree ? toDeg(Math.acos(x)) : Math.acos(x)),
+            atan: (x) => (this.isDegree ? toDeg(Math.atan(x)) : Math.atan(x)),
+            sqrt: Math.sqrt,
+            log: Math.log10,
+            ln: Math.log,
+            fact: (x) => this.factorial(x),
+            π: Math.PI,
+            e: Math.E
+          };
+
+          // Sanitize & transform expression for safe evaluation
+          let jsExpr = rawExpr
+            .replace(/π/g, 'scope.π')
+            .replace(/\be\b/g, 'scope.e')
+            .replace(/\^/g, '**')
+            .replace(/%/g, '/100')
+            .replace(/\b(sin|cos|tan|asin|acos|atan|sqrt|log|ln|fact)\(/g, 'scope.$1(')
+            .replace(/(\d)(scope\.|\()/g, '$1*$2')
+            .replace(/(\))(\d|scope\.|\()/g, '$1*$2');
+
+          // Validate allowed characters only
+          if (/[^0-9+\-*/().\sA-Za-z_]/.test(jsExpr)) {
+            throw new Error('Invalid characters');
+          }
+
+          const fn = new Function('scope', `return (${jsExpr});`);
+          let result = fn(scope);
+
+          if (typeof result !== 'number' || Number.isNaN(result) || !Number.isFinite(result)) {
+            throw new Error('Math Error');
+          }
+
+          // Fix floating point inaccuracies (e.g., sin(30) = 0.49999999999999994)
+          result = Math.round(result * 1e12) / 1e12;
+
+          this.exprDisplay.textContent = rawExpr + ' =';
+          this.currentResult = String(result);
+          this.mainDisplay.textContent = this.currentResult;
+          this.justEvaluated = true;
+
+          this.history.unshift({ expr: rawExpr, res: this.currentResult });
+          this.renderHistory();
+        } catch (err) {
+          this.exprDisplay.textContent = this.expression;
+          this.mainDisplay.textContent = 'Error';
+          this.justEvaluated = true;
+        }
+      }
+
+      updateDisplay() {
+        this.mainDisplay.textContent = this.expression || '0';
+      }
+
+      renderHistory() {
+        if (this.history.length === 0) {
+          this.historyList.innerHTML = '<div class="empty-history">No calculations yet</div>';
+          return;
+        }
+
+        this.historyList.innerHTML = '';
+        this.history.forEach(item => {
+          const div = document.createElement('div');
+          div.className = 'history-item';
+          div.innerHTML = `
+            <div class="history-expr">${item.expr}</div>
+            <div class="history-res">${item.res}</div>
+          `;
+          div.addEventListener('click', () => {
+            this.expression = item.res;
+            this.currentResult = item.res;
+            this.justEvaluated = false;
+            this.updateDisplay();
+          });
+          this.historyList.appendChild(div);
+        });
+      }
+
+      handleKeyboard(e) {
+        if (e.key >= '0' && e.key <= '9') this.appendValue(e.key);
+        else if (['+', '-', '*', '/', '(', ')', '.', '^', '%'].includes(e.key)) this.appendValue(e.key);
+        else if (e.key === 'Enter' || e.key === '=') {
+          e.preventDefault();
+          this.evaluate();
+        } else if (e.key === 'Backspace') {
+          this.handleAction('backspace');
+        } else if (e.key === 'Escape') {
+          this.handleAction('clear');
+        }
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      new ScientificCalculator();
+    });
+  </script>
+</body>
+</html>
